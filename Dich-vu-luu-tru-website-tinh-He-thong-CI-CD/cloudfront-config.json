@@ -1,0 +1,42 @@
+{
+  "_comment": "Cấu hình tham khảo CloudFront Distribution. Thực hiện qua AWS Console hoặc CLI.",
+  "Origins": [
+    {
+      "DomainName": "YOUR-BUCKET-NAME.s3.ap-southeast-1.amazonaws.com",
+      "Id": "S3-portfolio-origin",
+      "S3OriginConfig": {
+        "OriginAccessControl": "YOUR-OAC-ID"
+      }
+    }
+  ],
+  "DefaultCacheBehavior": {
+    "ViewerProtocolPolicy": "redirect-to-https",
+    "AllowedMethods": ["GET", "HEAD"],
+    "CachedMethods": ["GET", "HEAD"],
+    "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+    "Compress": true
+  },
+  "DefaultRootObject": "index.html",
+  "CustomErrorResponses": [
+    {
+      "ErrorCode": 403,
+      "ResponseCode": 200,
+      "ResponsePagePath": "/index.html",
+      "_comment": "SPA fallback: redirect 403 → index.html"
+    },
+    {
+      "ErrorCode": 404,
+      "ResponseCode": 200,
+      "ResponsePagePath": "/index.html"
+    }
+  ],
+  "ViewerCertificate": {
+    "AcmCertificateArn": "arn:aws:acm:us-east-1:YOUR-ACCOUNT-ID:certificate/YOUR-CERT-ID",
+    "SslSupportMethod": "sni-only",
+    "MinimumProtocolVersion": "TLSv1.2_2021",
+    "_comment": "Certificate PHẢI ở region us-east-1 cho CloudFront"
+  },
+  "Aliases": ["yourdomain.com", "www.yourdomain.com"],
+  "PriceClass": "PriceClass_100",
+  "_note_price_class": "PriceClass_100 = chỉ dùng edge ở US/EU/Asia (rẻ hơn All)"
+}

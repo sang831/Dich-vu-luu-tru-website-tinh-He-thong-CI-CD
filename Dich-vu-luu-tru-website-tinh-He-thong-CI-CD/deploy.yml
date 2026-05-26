@@ -1,0 +1,152 @@
+# .github/workflows/deploy.yml
+# ─────────────────────────────────────────────────────────────────
+#  CI/CD Pipeline: Portfolio → AWS S3 + CloudFront
+#  Trigger: push lên branch main
+# ─────────────────────────────────────────────────────────────────
+
+name: 🚀 Deploy Portfolio
+
+on:
+  push:
+    branches:
+      - main
+  # Cho phép chạy thủ công từ GitHub UI
+  workflow_dispatch:
+    inputs:
+      invalidate_cache:
+        description: 'Xoá cache CloudFront?'
+        required: false
+        default: 'true'
+        type: boolean
+
+# ─── PERMISSIONS ─────────────────────────────────────────────────
+permissions:
+  contents: read
+  id-token: write   # Cần cho OIDC (không cần lưu AWS key trong Secrets)
+
+# ─── JOBS ────────────────────────────────────────────────────────
+jobs:
+
+  # ── JOB 1: LINT & VALIDATE ──────────────────────────────────────
+  validate:
+    name: ✅ Validate HTML/CSS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Validate HTML (htmlhint)
+        run: |
+          npm install -g htmlhint
+          htmlhint "**/*.html" --config .htmlhintrc || true
+
+      - name: Check file sizes
+        run: |
+          echo "📦 Kích thước các file:"
+          find . -name "*.html" -o -name "*.css" -o -name "*.js" | \
+            grep -v node_modules | \
+            xargs ls -lh 2>/dev/null || true
+
+  # ── JOB 2: DEPLOY ───────────────────────────────────────────────
+  deploy:
+    name: 🌐 Deploy to S3 + CloudFront
+    runs-on: ubuntu-latest
+    needs: validate
+    environment:
+      name: production
+      url: https://${{ vars.CUSTOM_DOMAIN }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # Cần để so sánh commit trước
+
+      - name: Configure AWS credentials (OIDC - không cần secret key)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
+
+      # Sync toàn bộ file lên S3, xoá file đã bị xoá khỏi repo
+      - name: 📤 Upload to S3
+        run: |
+          echo "⬆️  Đang sync lên s3://${{ vars.S3_BUCKET_NAME }}..."
+          aws s3 sync . s3://${{ vars.S3_BUCKET_NAME }} \
+            --delete \
+            --exclude ".git/*" \
+            --exclude ".github/*" \
+            --exclude "*.md" \
+            --exclude ".htmlhintrc" \
+            --cache-control "public, max-age=31536000, immutable" \
+            --metadata-directive REPLACE
+
+          # HTML không cache (luôn lấy mới nhất)
+          aws s3 sync . s3://${{ vars.S3_BUCKET_NAME }} \
+            --exclude "*" \
+            --include "*.html" \
+            --cache-control "no-cache, no-store, must-revalidate" \
+            --metadata-directive REPLACE
+
+          echo "✅ Upload hoàn tất"
+
+      # Vô hiệu hóa cache CloudFront để user nhận ngay bản mới
+      - name: 🔄 Invalidate CloudFront Cache
+        if: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID != '' }}
+        run: |
+          echo "🔄 Đang xoá cache CloudFront..."
+          INVALIDATION_ID=$(aws cloudfront create-invalidation \
+            --distribution-id ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*" \
+            --query 'Invalidation.Id' \
+            --output text)
+          echo "✅ Invalidation ID: $INVALIDATION_ID"
+          echo "INVALIDATION_ID=$INVALIDATION_ID" >> $GITHUB_ENV
+
+      - name: ⏳ Chờ Invalidation hoàn tất
+        if: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID != '' }}
+        run: |
+          aws cloudfront wait invalidation-completed \
+            --distribution-id ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --id ${{ env.INVALIDATION_ID }}
+          echo "✅ Cache đã được xoá hoàn toàn"
+
+      - name: 📋 Deploy Summary
+        run: |
+          echo "## 🚀 Deploy thành công!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Thông tin | Giá trị |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|---------|" >> $GITHUB_STEP_SUMMARY
+          echo "| 🌐 URL | https://${{ vars.CUSTOM_DOMAIN }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 📦 S3 Bucket | ${{ vars.S3_BUCKET_NAME }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🔀 Commit | ${{ github.sha }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 👤 Người deploy | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| ⏰ Thời gian | $(date '+%Y-%m-%d %H:%M:%S UTC') |" >> $GITHUB_STEP_SUMMARY
+
+  # ── JOB 3: SMOKE TEST ───────────────────────────────────────────
+  smoke-test:
+    name: 🧪 Smoke Test
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - name: Kiểm tra website live
+        run: |
+          URL="https://${{ vars.CUSTOM_DOMAIN }}"
+          echo "🔍 Kiểm tra $URL ..."
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL" --max-time 15)
+          if [ "$STATUS" -eq 200 ]; then
+            echo "✅ Website đang hoạt động! HTTP $STATUS"
+          else
+            echo "❌ Website trả về HTTP $STATUS"
+            exit 1
+          fi
+
+      - name: Kiểm tra HTTPS redirect
+        run: |
+          HTTP_URL="http://${{ vars.CUSTOM_DOMAIN }}"
+          REDIRECT=$(curl -s -o /dev/null -w "%{redirect_url}" "$HTTP_URL" --max-time 10)
+          if [[ "$REDIRECT" == https://* ]]; then
+            echo "✅ HTTP → HTTPS redirect hoạt động"
+          else
+            echo "⚠️  Không phát hiện HTTPS redirect (kiểm tra lại CloudFront)"
+          fi

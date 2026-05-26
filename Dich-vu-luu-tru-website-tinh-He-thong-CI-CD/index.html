@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio — Nguyễn Văn A</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:ital,wght@0,400;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <span class="nav-logo">NVA<span class="dot">.</span></span>
+    <ul class="nav-links">
+      <li><a href="#about">Về tôi</a></li>
+      <li><a href="#work">Dự án</a></li>
+      <li><a href="#skills">Kỹ năng</a></li>
+      <li><a href="#contact">Liên hệ</a></li>
+    </ul>
+    <span class="nav-status"><span class="pulse"></span>Sẵn sàng nhận việc</span>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero" id="about">
+    <div class="hero-grid">
+      <div class="hero-label mono">[ SOFTWARE ENGINEER ]</div>
+      <h1 class="hero-title">
+        Nguyễn<br/>
+        <em>Văn A</em>
+      </h1>
+      <p class="hero-desc">
+        Tôi xây dựng những sản phẩm kỹ thuật số tinh gọn, hiệu năng cao —
+        từ giao diện người dùng đến hạ tầng đám mây.
+      </p>
+      <div class="hero-cta">
+        <a href="#work" class="btn-primary">Xem dự án</a>
+        <a href="assets/cv.pdf" class="btn-ghost" download>Tải CV</a>
+      </div>
+      <div class="hero-meta mono">
+        <span>📍 Hà Nội, Việt Nam</span>
+        <span>✉️ contact@example.com</span>
+      </div>
+    </div>
+    <div class="hero-decoration" aria-hidden="true">
+      <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="200" cy="200" r="180" stroke="var(--accent)" stroke-width="1" stroke-dasharray="8 6" opacity="0.3"/>
+        <circle cx="200" cy="200" r="120" stroke="var(--accent)" stroke-width="1" opacity="0.15"/>
+        <circle cx="200" cy="200" r="60" fill="var(--accent)" opacity="0.06"/>
+        <line x1="200" y1="20" x2="200" y2="380" stroke="var(--accent)" stroke-width="0.5" opacity="0.2"/>
+        <line x1="20" y1="200" x2="380" y2="200" stroke="var(--accent)" stroke-width="0.5" opacity="0.2"/>
+      </svg>
+    </div>
+  </header>
+
+  <!-- WORK -->
+  <section class="section" id="work">
+    <div class="section-header">
+      <span class="mono section-num">02</span>
+      <h2>Dự án nổi bật</h2>
+    </div>
+    <div class="projects-grid">
+
+      <article class="project-card featured">
+        <div class="project-tag">Đám mây · DevOps</div>
+        <h3>Static Site CI/CD Pipeline</h3>
+        <p>Hệ thống triển khai tự động từ GitHub đến AWS S3 + CloudFront. Push code → live trong 60 giây.</p>
+        <div class="project-stack">
+          <span>GitHub Actions</span><span>AWS S3</span><span>CloudFront</span><span>Route 53</span>
+        </div>
+        <a href="#" class="project-link">Xem chi tiết →</a>
+      </article>
+
+      <article class="project-card">
+        <div class="project-tag">Full-stack</div>
+        <h3>E-Commerce Platform</h3>
+        <p>Nền tảng thương mại điện tử với thanh toán tích hợp và quản lý kho hàng real-time.</p>
+        <div class="project-stack">
+          <span>React</span><span>Node.js</span><span>PostgreSQL</span>
+        </div>
+        <a href="#" class="project-link">Xem chi tiết →</a>
+      </article>
+
+      <article class="project-card">
+        <div class="project-tag">AI · Backend</div>
+        <h3>Chatbot Hỗ Trợ Khách Hàng</h3>
+        <p>Tích hợp LLM vào hệ thống CRM, giảm 60% ticket hỗ trợ thủ công.</p>
+        <div class="project-stack">
+          <span>Python</span><span>FastAPI</span><span>OpenAI</span>
+        </div>
+        <a href="#" class="project-link">Xem chi tiết →</a>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- SKILLS -->
+  <section class="section section-alt" id="skills">
+    <div class="section-header">
+      <span class="mono section-num">03</span>
+      <h2>Kỹ năng</h2>
+    </div>
+    <div class="skills-grid">
+      <div class="skill-group">
+        <h4 class="mono">Frontend</h4>
+        <ul>
+          <li>HTML / CSS / JavaScript</li>
+          <li>React · Vue · Next.js</li>
+          <li>Tailwind CSS</li>
+        </ul>
+      </div>
+      <div class="skill-group">
+        <h4 class="mono">Backend</h4>
+        <ul>
+          <li>Node.js · Python</li>
+          <li>REST API · GraphQL</li>
+          <li>PostgreSQL · MongoDB</li>
+        </ul>
+      </div>
+      <div class="skill-group">
+        <h4 class="mono">DevOps / Cloud</h4>
+        <ul>
+          <li>AWS S3, CloudFront, Route 53</li>
+          <li>GitHub Actions · Docker</li>
+          <li>Terraform · CI/CD</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="section" id="contact">
+    <div class="section-header">
+      <span class="mono section-num">04</span>
+      <h2>Liên hệ</h2>
+    </div>
+    <div class="contact-block">
+      <p class="contact-lead">Có dự án thú vị? Hãy kết nối với tôi.</p>
+      <a href="mailto:contact@example.com" class="btn-primary large">Gửi email →</a>
+      <div class="social-links mono">
+        <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://twitter.com/" target="_blank" rel="noopener">Twitter</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span class="mono">© 2025 Nguyễn Văn A</span>
+    <span class="mono footer-deploy">
+      🚀 Deployed via GitHub Actions →
+      <a href="https://github.com/" target="_blank" rel="noopener">View Workflow</a>
+    </span>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

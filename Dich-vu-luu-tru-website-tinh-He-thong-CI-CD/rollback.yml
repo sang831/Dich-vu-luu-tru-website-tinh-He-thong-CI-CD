@@ -1,0 +1,76 @@
+# .github/workflows/rollback.yml
+# ─────────────────────────────────────────────────────────────────
+#  Rollback: Triển khai lại một commit cụ thể
+#  Minh họa khả năng hoàn tác khi deploy bị lỗi
+# ─────────────────────────────────────────────────────────────────
+
+name: ⏪ Rollback Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: 'SHA của commit muốn rollback về (7 ký tự trở lên)'
+        required: true
+        type: string
+      reason:
+        description: 'Lý do rollback'
+        required: false
+        default: 'Rollback thủ công'
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  rollback:
+    name: ⏪ Rollback → ${{ inputs.commit_sha }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.CUSTOM_DOMAIN }}
+
+    steps:
+      - name: Checkout commit mục tiêu
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit_sha }}
+
+      - name: Xác nhận commit đang rollback
+        run: |
+          echo "⏪ Rollback về commit: $(git log -1 --pretty=format:'%H %s (%an, %ar)')"
+          echo "📝 Lý do: ${{ inputs.reason }}"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_IAM_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
+
+      - name: 📤 Upload phiên bản cũ lên S3
+        run: |
+          aws s3 sync . s3://${{ vars.S3_BUCKET_NAME }} \
+            --delete \
+            --exclude ".git/*" \
+            --exclude ".github/*" \
+            --exclude "*.md"
+          echo "✅ Rollback upload hoàn tất"
+
+      - name: 🔄 Xoá cache CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*"
+          echo "✅ Cache đã được xoá"
+
+      - name: 📋 Rollback Summary
+        run: |
+          echo "## ⏪ Rollback thành công!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| | |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Commit | \`${{ inputs.commit_sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Lý do | ${{ inputs.reason }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| URL | https://${{ vars.CUSTOM_DOMAIN }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Thực hiện bởi | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
